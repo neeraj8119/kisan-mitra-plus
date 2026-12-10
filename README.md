@@ -1,56 +1,130 @@
-# Welcome to your Expo app 👋
+# Kisan Mitra Plus — demo app
 
-This is an [Expo](https://expo.dev) project created with [`create-expo-app`](https://www.npmjs.com/package/create-expo-app).
+A bilingual (Hindi + English) farmer advisory demo built with **Expo, Expo Router and React Native Web**.
+One codebase runs the **web demo** and the **Android app**.
 
-## Get started
+The demo covers advisory and learning content only:
 
-1. Install dependencies
+- Crop problem → book a call with an agri expert
+- Today's weather, tips and short learning videos
+- Farmer home, my calls, fake OTP login
+- Admin console for the consultation queue, expert assignment, content review and reports
 
-   ```bash
-   npm install
-   ```
+Everything runs on **dummy JSON data** — there is no backend, payment gateway or real OTP service.
 
-2. Start the app
-
-   ```bash
-   npx expo start
-   ```
-
-In the output, you'll find options to open the app in a
-
-- [development build](https://docs.expo.dev/develop/development-builds/introduction/)
-- [Android emulator](https://docs.expo.dev/workflow/android-studio-emulator/)
-- [iOS simulator](https://docs.expo.dev/workflow/ios-simulator/)
-- [Expo Go](https://expo.dev/go), a limited sandbox for trying out app development with Expo
-
-You can start developing by editing the files inside the **src/app** directory. This project uses [file-based routing](https://docs.expo.dev/router/introduction).
-
-## Get a fresh project
-
-When you're ready, run:
+## Run locally
 
 ```bash
-npm run reset-project
+npm install
+npm run web        # web demo at http://localhost:8081
+npm run android    # Android emulator / Expo Go
 ```
 
-This command will move the starter code to the **example** directory and create a blank **src/app** directory where you can start developing.
+Other useful commands:
 
-### Other setup steps
+```bash
+npx expo start           # dev server with QR code for Expo Go
+npx tsc --noEmit         # typecheck
+npx expo lint            # lint
+npx expo export -p web   # production web build in dist/
+```
 
-- To set up ESLint for linting, run `npx expo lint`, or follow our guide on ["Using ESLint and Prettier"](https://docs.expo.dev/guides/using-eslint/)
-- If you'd like to set up unit testing, follow our guide on ["Unit Testing with Jest"](https://docs.expo.dev/develop/unit-testing/)
-- Learn more about the TypeScript setup in this template in our guide on ["Using TypeScript"](https://docs.expo.dev/guides/typescript/)
+The app uses only modules included in Expo Go (async storage, linear gradient, vector icons), so it can be opened in Expo Go without a custom development build.
 
-## Learn more
+## Demo behaviour
 
-To learn more about developing your project with Expo, look at the following resources:
+| Area | What to know |
+| --- | --- |
+| Login | Any 10-digit mobile number, then **any 4 OTP digits**. The "Continue as demo farmer" button fills a sample account. |
+| Data | Seeded sample farmers, experts, consultations, articles and videos in `src/data/seed.ts`. |
+| Persistence | Language, demo profile and bookings are stored locally with AsyncStorage / browser storage. |
+| Reset | Footer → **Reset demo data** restores the seed data. |
+| Language | Header language button switches the whole UI between English and Hindi. |
+| Booking | Crop → problem → photos/details → expert + slot → confirmation. Booking is instant and free in the demo. |
+| Photos | Photo buttons store a photo *count* only — the demo has no camera or upload. |
+| Videos | Video cards open a detail sheet with a "playback not included in this demo" note. |
+| Admin | Open **/admin** (footer link or direct URL). Assign experts, approve content, resolve reports. |
 
-- [Expo documentation](https://docs.expo.dev/): Learn fundamentals, or go into advanced topics with our [guides](https://docs.expo.dev/guides).
-- [Learn Expo tutorial](https://docs.expo.dev/tutorial/introduction/): Follow a step-by-step tutorial where you'll create a project that runs on Android, iOS, and the web.
+Client placeholders are intentionally visible:
 
-## Join the community
+- Plan name and price: `PLAN_NAME` / `PLAN_PRICE` in `src/data/seed.ts`
+- Expert profiles, article copy, stats and call slots are sample data
 
-Join our community of developers creating universal apps.
+## Screens and routes
 
-- [Expo on GitHub](https://github.com/expo/expo): View our open source platform and contribute.
-- [Discord community](https://chat.expo.dev): Chat with Expo users and ask questions.
+| Route | Screen |
+| --- | --- |
+| `/` | Farmer home: hero, weather, crops, problem types, upcoming call, today's tips |
+| `/ask` | Booking step 1 — choose crop |
+| `/ask/problem` | Step 2 — problem type |
+| `/ask/details` | Step 3 — photos, sown date, area, description |
+| `/ask/slot` | Step 4 — matched expert and call slot |
+| `/ask/booked` | Booking confirmation |
+| `/learn` | Learn: videos + articles, filters, article detail sheet |
+| `/calls` | Upcoming and past consultations, cancel a call |
+| `/login` | Demo phone + OTP login |
+| `/admin` | Admin dashboard, consultations, experts, content, reports, farmers |
+
+## Project structure
+
+```text
+src/
+  app/                 Expo Router screens
+    ask/               Booking flow (nested stack)
+  components/          Shared UI + app shell + booking layout
+  data/                Types and seeded demo data
+  lib/                 Theme tokens and English/Hindi dictionary
+  store/               App context: user, language, bookings, content, reports
+  global.css           Web font fallbacks
+```
+
+The UI is responsive: desktop layouts use multi-column cards, while narrow widths (phones) stack into a single column with a compact header.
+
+## Deploy the web demo
+
+`app.json` uses Expo Router web output `single` (a client-side SPA), so any static host can serve `dist/`.
+
+```bash
+npx expo export -p web
+```
+
+### Vercel
+
+A `vercel.json` is included:
+
+- Build command: `npx expo export -p web`
+- Output directory: `dist`
+- Rewrites send unknown paths to `index.html` so `/admin`, `/ask/slot`, etc. work on refresh
+
+Import the repository in Vercel and deploy with those settings, or run `bunx vercel` / `npx vercel` from the project root.
+
+For a local production preview:
+
+```bash
+npx serve dist -s
+```
+
+## Android
+
+```bash
+npx expo start
+```
+
+Install **Expo Go** on the phone and scan the QR code, or press `a` for an Android emulator.
+For a store build later, use EAS:
+
+```bash
+npx eas-cli@latest build --platform android
+```
+
+Native folders (`android/`, `ios/`) are generated by Expo — do not edit them by hand; configure native behaviour in `app.json` and config plugins.
+
+## Out of scope in this build
+
+- Real phone OTP, payments and plan enforcement
+- Camera/photo upload and expert-side calling
+- Video streaming
+- Node/Express + MongoDB backend and the production React admin
+- Livestock marketplace (not part of this demo)
+
+These are the natural next steps described in the demo plan/SRS.
